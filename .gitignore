@@ -8,6 +8,7 @@
 !/.gitignore
 !/LICENSE
 !/README.md
+!/index.html
 !/webgis/
 
 # 3) Unutar webgis/ propusti samo gotovu aplikaciju (ne i build skriptu)
