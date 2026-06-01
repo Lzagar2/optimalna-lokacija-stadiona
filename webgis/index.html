@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Odabir optimalne lokacije za stadion hrvatske nogometne reprezentacije</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    html, body { height: 100%; margin: 0; font-family: Arial, sans-serif; }
+    #wrap { display: flex; height: 100%; }
+    #side { width: 380px; min-width: 380px; height: 100%; overflow-y: auto;
+            background: #f4f5f7; border-right: 1px solid #ccc; box-sizing: border-box;
+            padding: 14px 16px; }
+    #map { flex: 1; height: 100%; }
+    h1 { font-size: 18px; margin: 0 0 4px; }
+    h2 { font-size: 14px; margin: 14px 0 6px; color: #1a3b6e; }
+    .sub { color: #666; font-size: 12px; margin: 0 0 10px; }
+    .credit { font-size: 11px; color: #555; line-height: 1.45; background: #fff;
+              border: 1px solid #ddd; border-radius: 6px; padding: 8px 10px; margin: 0 0 10px; }
+    details { background: #fff; border: 1px solid #ddd; border-radius: 6px;
+              margin: 6px 0; padding: 4px 10px; }
+    summary { cursor: pointer; font-weight: bold; font-size: 13px; color: #1a3b6e; }
+    details p, details li, details td { font-size: 12.5px; line-height: 1.45; }
+    table.m { border-collapse: collapse; font-size: 11px; margin: 6px 0; }
+    table.m td, table.m th { border: 1px solid #ccc; padding: 2px 5px; text-align: center; }
+    .formula { background: #eef; border-left: 3px solid #88a; padding: 6px 8px;
+               font-family: Consolas, monospace; font-size: 12px; white-space: pre-wrap; margin: 6px 0; }
+    .slider-row { display: grid; grid-template-columns: 78px 1fr 44px; align-items: center;
+                  gap: 6px; margin: 3px 0; font-size: 12px; }
+    .slider-row input[type=range] { width: 100%; }
+    .pct { text-align: right; font-variant-numeric: tabular-nums; color: #1a3b6e; font-weight: bold; }
+    button { background: #1a3b6e; color: #fff; border: none; border-radius: 5px;
+             padding: 7px 10px; cursor: pointer; font-size: 12px; margin-top: 6px; }
+    button:hover { background: #163057; }
+    .ctl { background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 10px; margin: 8px 0; }
+    label.chk { font-size: 12.5px; display: block; margin: 6px 0; }
+    .legend-bar { height: 12px; width: 100%;
+      background: linear-gradient(to right, rgb(43,131,186), rgb(171,221,164),
+        rgb(255,255,191), rgb(253,174,97), rgb(215,25,28)); border: 1px solid #999; }
+    .legend-row { display: flex; justify-content: space-between; font-size: 11px; }
+    .rank-lbl { background: transparent; border: none; box-shadow: none; color:#000; font: bold 11px Arial; }
+    #status { font-size: 11px; color: #888; margin-top: 8px; }
+  </style>
+</head>
+<body>
+<div id="wrap">
+  <div id="side">
+    <h1>Odabir optimalne lokacije za stadion hrvatske nogometne reprezentacije</h1>
+    <p class="sub">Višekriterijska analiza (WLC) + AHP, izvedeno u GRASS GIS-u</p>
+    <div class="credit">
+      Izrađeno u sklopu projekta za kolegij <b>GIS u primjeni</b>,
+      Geodetski fakultet Sveučilišta u Zagrebu — diplomski studij, smjer Geoinformatika.<br>
+      Mentor: prof. Mateo Gašparović.<br>
+      Izradili: Leo Žagar i Kristijan Osojnički.
+    </div>
+
+    <details open>
+      <summary>Postupak (sažeto)</summary>
+      <ol>
+        <li>Reprojekcija svih podataka u HTRS96/TM (EPSG:3765), rezolucija 100 m (1 ćelija = 1 ha).</li>
+        <li>Izvedeni slojevi: nagib (iz DEM-a), udaljenosti do cesta/željeznice/aerodroma/bolnica/turizma/naselja, namjena (CLC).</li>
+        <li>Maska ograničenja: voda, močvare, gusto urbano, zaštita prirode, nagib &gt; 12 % → isključeno.</li>
+        <li>Standardizacija svih kriterija na skalu 0–1.</li>
+        <li>AHP težine (8 kriterija) → ponderirani zbroj = karta pogodnosti.</li>
+        <li>Izdvajanje zona ≥ 20 ha (136) → 30 najboljih (kandidati).</li>
+      </ol>
+    </details>
+
+    <details>
+      <summary>AHP — matrica i izračun</summary>
+      <p>Težine se dobivaju iz matrice parnih usporedbi (Saaty 1–9) kao normalizirani glavni svojstveni vektor. Konzistentnost: <b>CR = 0,011 &lt; 0,10</b> (λ<sub>max</sub> = 8,11; CI = 0,015; RI = 1,41).</p>
+      <table class="m">
+        <tr><th></th><th>nag</th><th>ces</th><th>žel</th><th>nam</th><th>nas</th><th>aer</th><th>bol</th><th>tur</th></tr>
+        <tr><th>nag</th><td>1</td><td>½</td><td>2</td><td>½</td><td>½</td><td>1</td><td>1</td><td>1</td></tr>
+        <tr><th>ces</th><td>2</td><td>1</td><td>3</td><td>1</td><td>1</td><td>2</td><td>2</td><td>2</td></tr>
+        <tr><th>žel</th><td>½</td><td>⅓</td><td>1</td><td>⅓</td><td>⅓</td><td>½</td><td>½</td><td>1</td></tr>
+        <tr><th>nam</th><td>2</td><td>1</td><td>3</td><td>1</td><td>1</td><td>1</td><td>2</td><td>2</td></tr>
+        <tr><th>nas</th><td>2</td><td>1</td><td>3</td><td>1</td><td>1</td><td>1</td><td>2</td><td>2</td></tr>
+        <tr><th>aer</th><td>1</td><td>½</td><td>2</td><td>1</td><td>1</td><td>1</td><td>1</td><td>2</td></tr>
+        <tr><th>bol</th><td>1</td><td>½</td><td>2</td><td>½</td><td>½</td><td>1</td><td>1</td><td>1</td></tr>
+        <tr><th>tur</th><td>1</td><td>½</td><td>1</td><td>½</td><td>½</td><td>½</td><td>1</td><td>1</td></tr>
+      </table>
+      <p>Zadane (AHP) težine: ceste 0,188 · namjena 0,172 · naselja 0,172 · aerodrom 0,129 · nagib 0,098 · bolnice 0,098 · turizam 0,083 · željeznica 0,060.</p>
+    </details>
+
+    <details>
+      <summary>Formule</summary>
+      <div class="formula">Standardizacija (bliže = bolje):
+  kriterij_std = 1 − udaljenost / D_max   (0–1)
+
+Nagib:  1 − nagib / 12 %
+Naselja: trapez (ideal 4–12 km)
+Namjena (CLC): ocjena 0,1–1,0 po klasi</div>
+      <div class="formula">Pogodnost (WLC):
+  P = Σ ( težina_i × kriterij_std_i )
+      (samo unutar maske)</div>
+    </details>
+
+    <details>
+      <summary>Ključni rezultati</summary>
+      <ul>
+        <li>Dopušteno nakon maske: 5,0 % kopna (~2 824 km²)</li>
+        <li>Pogodnost: 0,074 – 0,920 (prosjek 0,597)</li>
+        <li>Prag visoke pogodnosti (95. perc.): 0,769</li>
+        <li>Kandidati ≥ 20 ha: 136 → top 30 (prosj. pogodnost ≥ 0,816)</li>
+      </ul>
+      <p class="sub" style="margin:4px 0 0">(GRASS, zadani parametri: voda 500 m, glavne ceste 500 m, sekundarne 100 m, grad 2 km, nagib 12 %)</p>
+    </details>
+
+    <h2>Interaktivno: promijeni težine</h2>
+    <p class="sub">Pomakni klizače — karta pogodnosti i top-5% područja preračunavaju se uživo. Težine se automatski normaliziraju na zbroj 100 %.</p>
+    <div class="ctl" id="sliders"></div>
+    <button id="reset">Vrati na AHP težine</button>
+
+    <h2>Interaktivno: bufferi (ograničenja)</h2>
+    <p class="sub">Mijenja masku uživo: ne gradi se unutar zadanog odmaka od vode, grada i ceste, ni iznad zadanog nagiba.</p>
+    <div class="ctl" id="buffers"></div>
+    <button id="resetbuf">Vrati na zadane buffere</button>
+
+    <div class="ctl">
+      <label class="chk"><input type="checkbox" id="hotspot" checked> <b>Top kandidati (uživo)</b></label>
+      <div class="slider-row"><span>Broj (N)</span>
+        <input type="range" id="topN" min="5" max="60" value="30" step="5">
+        <span class="pct" id="vN">30</span></div>
+      <div class="slider-row"><span>Min. ha</span>
+        <input type="range" id="minHa" min="5" max="100" value="20" step="5">
+        <span class="pct" id="vHa">20</span></div>
+      <label class="chk"><input type="checkbox" id="showtop30"> GRASS TOP 30 (poligoni, referenca)</label>
+      <label class="chk">Prozirnost pogodnosti:
+        <input type="range" id="opacity" min="0" max="100" value="78" style="width:100%"></label>
+      <div class="legend-bar"></div>
+      <div class="legend-row"><span>niska</span><span>visoka pogodnost</span></div>
+      <p class="sub" style="margin:6px 0 0">Magenta = live top-N (aprox., ~330 m mreža); precizni su GRASS poligoni.</p>
+    </div>
+
+    <h2>Ulazni slojevi (pali/gasi)</h2>
+    <p class="sub">Slojevi na kojima smo radili — uključi za provjeru ulaznih podataka.</p>
+    <div class="ctl">
+      <label class="chk"><input type="checkbox" id="ovNatura"> <span style="color:#008200">■</span> Natura 2000 / zaštićena područja</label>
+      <label class="chk"><input type="checkbox" id="ovUrbano"> <span style="color:#6e6e6e">■</span> Urbano (izgrađeno — buffer grada)</label>
+      <label class="chk"><input type="checkbox" id="ovCeste"> <span style="color:#d21e1e">■</span> Glavne ceste (autoceste/brze/državne)</label>
+      <label class="chk"><input type="checkbox" id="ovSec"> <span style="color:#ff8c00">■</span> Sekundarne ceste</label>
+      <label class="chk"><input type="checkbox" id="ovVoda"> <span style="color:#0064d2">■</span> Rijeke / jezera / vodene plohe</label>
+    </div>
+    <div id="status">učitavanje podataka…</div>
+  </div>
+  <div id="map"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="bands.js"></script>
+<script>
+  const map = L.map('map').setView([45.1, 16.5], 7);
+  const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+  map.fitBounds(GRID.bounds);
+
+  const N = GRID.w * GRID.h;
+  let bands = [];   // Uint8Array po sloju (standardizirani kriteriji)
+  let staticMask = null, dVoda = null, dCeste = null, dUrb = null, slopeA = null;
+  const scaleV = DIST_CAP.voda / 255, scaleR = DIST_CAP.ceste / 255,
+        scaleU = DIST_CAP.urbano / 255, scaleS = SLOPE_CAP / 255;
+  let overlay = null;
+  let labels = null;   // oznake komponenti (CCL) za live kandidate
+  const work = document.createElement('canvas');
+  work.width = GRID.w; work.height = GRID.h;
+  const wctx = work.getContext('2d');
+
+  // boja: plavo (nisko) -> crveno (visoko)
+  const STOPS = [[43,131,186],[171,221,164],[255,255,191],[253,174,97],[215,25,28]];
+  function ramp(t) {
+    t = Math.max(0, Math.min(1, t));
+    const seg = t * 4, i = Math.min(3, Math.floor(seg)), f = seg - i;
+    const a = STOPS[i], b = STOPS[i+1];
+    return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f, a[2]+(b[2]-a[2])*f];
+  }
+
+  function imgToChannel(dataUrl) {
+    return new Promise(res => {
+      const im = new Image();
+      im.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = GRID.w; c.height = GRID.h;
+        const cx = c.getContext('2d');
+        cx.drawImage(im, 0, 0, GRID.w, GRID.h);
+        const d = cx.getImageData(0, 0, GRID.w, GRID.h).data;
+        const out = new Uint8Array(N);
+        for (let i = 0; i < N; i++) out[i] = d[i*4];   // R kanal
+        res(out);
+      };
+      im.src = dataUrl;
+    });
+  }
+
+  // connected-components -> top N kandidata (na živoj pogodnosti s)
+  function liveCandidates(s, thr) {
+    if (!labels) labels = new Int32Array(N);
+    labels.fill(0);
+    const W = GRID.w, Hh = GRID.h;
+    const minCells = Math.max(1, Math.round(
+      (+document.getElementById('minHa').value) / GRID.cell_ha));
+    const topN = +document.getElementById('topN').value;
+    const comps = [];
+    const stack = [];
+    let cur = 0;
+    for (let i = 0; i < N; i++) {
+      if (labels[i] !== 0 || s[i] < 0 || s[i] < thr) continue;
+      cur++;
+      let cnt = 0, sumS = 0, sumC = 0, sumR = 0;
+      stack.length = 0; stack.push(i); labels[i] = cur;
+      while (stack.length) {
+        const p = stack.pop();
+        cnt++; sumS += s[p]; sumC += p % W; sumR += (p / W) | 0;
+        const c = p % W, r = (p / W) | 0;
+        if (c > 0    && labels[p-1] === 0 && s[p-1] >= thr) { labels[p-1] = cur; stack.push(p-1); }
+        if (c < W-1  && labels[p+1] === 0 && s[p+1] >= thr) { labels[p+1] = cur; stack.push(p+1); }
+        if (r > 0    && labels[p-W] === 0 && s[p-W] >= thr) { labels[p-W] = cur; stack.push(p-W); }
+        if (r < Hh-1 && labels[p+W] === 0 && s[p+W] >= thr) { labels[p+W] = cur; stack.push(p+W); }
+      }
+      comps.push({ label: cur, cnt: cnt, mean: sumS / cnt, x: sumC / cnt, y: sumR / cnt });
+    }
+    const ok = comps.filter(c => c.cnt >= minCells)
+                    .sort((a, b) => b.mean - a.mean).slice(0, topN);
+    return {
+      topSet: new Set(ok.map(c => c.label)),
+      centroids: ok.map((c, i) => ({ x: c.x, y: c.y, rank: i + 1 })),
+      nTotal: comps.filter(c => c.cnt >= minCells).length
+    };
+  }
+
+  function recompute() {
+    if (!staticMask) return;
+    // težine s klizača -> normaliziraj na zbroj 1
+    const raw = NAMES.map((_, k) =>
+      parseFloat(document.getElementById('w'+k).value));
+    const sum = raw.reduce((a,b)=>a+b, 0) || 1;
+    const w = raw.map(v => v / sum);
+    raw.forEach((_, k) =>
+      document.getElementById('p'+k).textContent = (w[k]*100).toFixed(0)+'%');
+
+    // bufferi (dinamička maska)
+    const wbuf = +document.getElementById('bWater').value;
+    const rbuf = +document.getElementById('bRoad').value;
+    const ubuf = +document.getElementById('bUrban').value;
+    const sthr = +document.getElementById('bSlope').value;
+    document.getElementById('vWater').textContent = wbuf + ' m';
+    document.getElementById('vRoad').textContent = rbuf + ' m';
+    document.getElementById('vUrban').textContent = ubuf + ' m';
+    document.getElementById('vSlope').textContent = sthr + ' %';
+
+    // pass 1: dinamička maska + ponderirani zbroj + min/max
+    const s = new Float32Array(N);
+    let mn = Infinity, mx = -Infinity, nok = 0;
+    for (let i = 0; i < N; i++) {
+      const ok = staticMask[i] >= 128
+        && dVoda[i] * scaleV > wbuf
+        && dCeste[i] * scaleR > rbuf
+        && dUrb[i] * scaleU > ubuf
+        && slopeA[i] * scaleS <= sthr;
+      if (!ok) { s[i] = -1; continue; }
+      nok++;
+      let v = 0;
+      for (let k = 0; k < bands.length; k++) v += w[k] * (bands[k][i] / 255);
+      s[i] = v;
+      if (v < mn) mn = v; if (v > mx) mx = v;
+    }
+    const span = (mx - mn) || 1;
+
+    const candMode = document.getElementById('hotspot').checked;
+    document.getElementById('vN').textContent = document.getElementById('topN').value;
+    document.getElementById('vHa').textContent = document.getElementById('minHa').value;
+
+    // prag 95. percentila (histogram nad dopuštenima)
+    let thr = Infinity;
+    if (candMode) {
+      const Hh = new Int32Array(101); let cnt = 0;
+      for (let i = 0; i < N; i++) if (s[i] >= 0) { Hh[Math.round((s[i]-mn)/span*100)]++; cnt++; }
+      let acc = 0; const target = cnt * 0.95;
+      for (let b = 0; b <= 100; b++) { acc += Hh[b]; if (acc >= target) { thr = mn + (b/100)*span; break; } }
+    }
+
+    // live top-N kandidati (connected components)
+    let topSet = null, centroids = [], nTotal = 0;
+    if (candMode && isFinite(thr)) {
+      const r = liveCandidates(s, thr);
+      topSet = r.topSet; centroids = r.centroids; nTotal = r.nTotal;
+    }
+
+    // pass 2: boja (magenta = top-N kandidat, inače heatmap)
+    const img = wctx.createImageData(GRID.w, GRID.h);
+    const D = img.data;
+    for (let i = 0; i < N; i++) {
+      const j = i*4;
+      if (s[i] < 0) { D[j+3] = 0; continue; }
+      if (topSet && topSet.has(labels[i])) { D[j]=224; D[j+1]=0; D[j+2]=224; D[j+3]=240; continue; }
+      const c = ramp((s[i]-mn)/span);
+      D[j]=c[0]; D[j+1]=c[1]; D[j+2]=c[2]; D[j+3]=255;
+    }
+    wctx.putImageData(img, 0, 0);
+    // oznake ranga na centroidima
+    if (centroids.length) {
+      wctx.font = 'bold 13px Arial'; wctx.fillStyle = '#000';
+      wctx.textAlign = 'center'; wctx.textBaseline = 'middle';
+      centroids.forEach(c => wctx.fillText(String(c.rank), c.x, c.y));
+    }
+    const url = work.toDataURL();
+    const op = parseInt(document.getElementById('opacity').value, 10) / 100;
+    if (!overlay) {
+      overlay = L.imageOverlay(url, GRID.bounds, { opacity: op }).addTo(map);
+    } else {
+      overlay.setUrl(url); overlay.setOpacity(op);
+    }
+
+    // live ispis (uvijek u skladu s klizačima)
+    const km2 = Math.round(nok * GRID.cell_ha / 100);
+    let msg = `Trenutno dopušteno: ~${km2.toLocaleString('hr-HR')} km²`;
+    if (candMode) msg += ` · kandidata ≥${document.getElementById('minHa').value} ha: ${nTotal}`
+                       + ` · prikazano top ${centroids.length}`;
+    document.getElementById('status').textContent = msg;
+  }
+
+  // --- top 30 poligoni (referentni sloj za AHP težine) ---
+  const top30 = L.geoJSON(TOP30, {
+    style: { color:'#000', weight:2, fillColor:'#e000e0', fillOpacity:0.55 },
+    onEachFeature: (f, l) => {
+      const p = f.properties || {};
+      const ha = p.area_m2 ? (p.area_m2/10000).toFixed(0) : '?';
+      const sa = p.suit_average != null ? Number(p.suit_average).toFixed(3) : '?';
+      l.bindPopup(`<b>Top kandidat</b><br>Prosj. pogodnost: ${sa}<br>Površina: ${ha} ha`);
+    }
+  });
+
+  // --- izgradnja klizača ---
+  const sl = document.getElementById('sliders');
+  NAMES.forEach((nm, k) => {
+    const def = Math.round(WEIGHTS_AHP[k]*100);
+    const row = document.createElement('div');
+    row.className = 'slider-row';
+    row.innerHTML = `<span>${LABELS[k]}</span>` +
+      `<input type="range" id="w${k}" min="0" max="40" value="${def}">` +
+      `<span class="pct" id="p${k}"></span>`;
+    sl.appendChild(row);
+  });
+
+  // --- ulazni slojevi (pali/gasi) ---
+  const ovLayers = {};
+  [['ovNatura','natura'],['ovUrbano','urbano'],['ovCeste','ceste'],
+   ['ovSec','sekundarne'],['ovVoda','voda']]
+    .forEach(([id, key]) => {
+      const el = document.getElementById(id);
+      const url = (typeof OVERLAYS !== 'undefined') ? OVERLAYS[key] : null;
+      if (!url) { el.disabled = true; return; }
+      ovLayers[id] = L.imageOverlay(url, GRID.bounds, { opacity: 1 });
+      el.addEventListener('change', () => {
+        if (el.checked) ovLayers[id].addTo(map);
+        else map.removeLayer(ovLayers[id]);
+      });
+    });
+
+  // --- izgradnja buffer klizača ---
+  const bf = document.getElementById('buffers');
+  // [id, prikaz, oznaka, min, max, default, korak]
+  const BUFS = [
+    ['bWater', 'vWater', 'Voda',  0, 3000, DEF_BUF.water, 50],
+    ['bRoad',  'vRoad',  'Ceste', 0, 2000, DEF_BUF.road,  50],
+    ['bUrban', 'vUrban', 'Grad',  0, 8000, DEF_BUF.urban, 100],
+    ['bSlope', 'vSlope', 'Nagib', 0, 40,   DEF_BUF.slope, 1],
+  ];
+  BUFS.forEach(([id, vid, lab, mn2, mx2, def, step]) => {
+    const row = document.createElement('div');
+    row.className = 'slider-row';
+    row.innerHTML = `<span>${lab}</span>` +
+      `<input type="range" id="${id}" min="${mn2}" max="${mx2}" value="${def}" step="${step}">` +
+      `<span class="pct" id="${vid}"></span>`;
+    bf.appendChild(row);
+  });
+
+  // --- događaji ---
+  document.querySelectorAll('#sliders input[type=range], #buffers input[type=range]')
+    .forEach(el => el.addEventListener('input', recompute));
+  document.getElementById('hotspot').addEventListener('change', recompute);
+  document.getElementById('topN').addEventListener('input', recompute);
+  document.getElementById('minHa').addEventListener('input', recompute);
+  document.getElementById('opacity').addEventListener('input', () => {
+    if (overlay) overlay.setOpacity(parseInt(document.getElementById('opacity').value,10)/100);
+  });
+  document.getElementById('reset').addEventListener('click', () => {
+    NAMES.forEach((_, k) =>
+      document.getElementById('w'+k).value = Math.round(WEIGHTS_AHP[k]*100));
+    recompute();
+  });
+  document.getElementById('resetbuf').addEventListener('click', () => {
+    document.getElementById('bWater').value = DEF_BUF.water;
+    document.getElementById('bRoad').value = DEF_BUF.road;
+    document.getElementById('bUrban').value = DEF_BUF.urban;
+    document.getElementById('bSlope').value = DEF_BUF.slope;
+    recompute();
+  });
+  document.getElementById('showtop30').addEventListener('change', e => {
+    if (e.target.checked) top30.addTo(map); else map.removeLayer(top30);
+  });
+
+  // --- učitavanje slojeva pa prvi izračun ---
+  Promise.all([
+    imgToChannel(STATIC_IMG),
+    imgToChannel(DIST_IMG.voda),
+    imgToChannel(DIST_IMG.ceste),
+    imgToChannel(DIST_IMG.urbano),
+    imgToChannel(SLOPE_IMG),
+    ...BAND_IMG.map(imgToChannel)
+  ]).then(a => {
+      staticMask = a[0]; dVoda = a[1]; dCeste = a[2]; dUrb = a[3]; slopeA = a[4];
+      bands = a.slice(5);
+      document.getElementById('status').textContent =
+        'podaci učitani — pomakni klizače (težine i bufferi)';
+      recompute();
+    })
+    .catch(err => {
+      document.getElementById('status').textContent = 'greška pri učitavanju: ' + err;
+    });
+</script>
+</body>
+</html>

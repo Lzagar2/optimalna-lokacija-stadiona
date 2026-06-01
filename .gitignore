@@ -1,0 +1,16 @@
+# Na GitHub ide SAMO web-GIS (index.html + bands.js), README i licenca.
+# Sve ostalo ostaje privatno: GRASS kod, ulazni podaci, PNG karte i sva ostala dokumentacija.
+
+# 1) Ignoriraj sve u korijenu
+/*
+
+# 2) Propusti samo ovo
+!/.gitignore
+!/LICENSE
+!/README.md
+!/webgis/
+
+# 3) Unutar webgis/ propusti samo gotovu aplikaciju (ne i build skriptu)
+/webgis/*
+!/webgis/index.html
+!/webgis/bands.js
